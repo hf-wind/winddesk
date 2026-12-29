@@ -1,0 +1,23 @@
+# Architecture
+
+## Scope
+
+Independent Windows tray app, Rust + Tauri 2 + React + TypeScript. V1 first-party, compiled-in sources/destinations; optional future WASM SDK and permission boundaries. No arbitrary DLL loading, no new server requirement.
+
+## Data flow
+
+Source -> typed raw observation (in-memory only) -> privacy policy -> immutable sanitized snapshot -> destination-specific wire mapping -> serialized network sender. Preview uses the exact sanitized snapshot, not a duplicate implementation. Disabled source must stop capture; disabled destination must stop delivery and clear state. Fail closed.
+
+- Sources: Windows SMTC media; optional foreground application by explicit allowlist. No window titles, path, PID, screenshot, activity history or raw audio serialization.
+- Processing: unicode NFC/length normalization, per-source opt-in, per-app allowlist/alias, capability filtering and missing-data semantics.
+- Destinations: Yohaku v2 built-in; future Webhook, legacy Shiro, other services via separate adapters. No fake data sent to real blog.
+- Runtime: single writer per paired device, cancellation generation, persisted sequence before send, exact retry for ambiguous write, bounded backoff, lease expiry. Clear on pause, lock, sleep, quit. Fresh capture after reconnect, no historical replay. No device secrets to WebView.
+- Core trait contracts and independent testing before UI. Windows DPAPI current-user protected device token. Explicit sharing and autostart switches; off by default.
+
+## UI
+
+Fluent-inspired desktop shell; overview + integrations + privacy + settings. Native tray. Shared typography, tokens, reusable controls, light/dark and high contrast, DPI/keyboard/reduced motion checks. Distinct preview of public state. Close settings and keep only necessary native runtime. Windows 10 no faux glass; Windows 11 system material if supported. Not the blog paper theme.
+
+## Gates
+
+P0 environment and actual platform/protocol probe; P1 core/tests; P2 UI prototype and design gate; P3 isolated and real preview pairing only with explicit public opt-in; P4 release, CI, signing/checksums, license review and docs. No claim of completion until verified.

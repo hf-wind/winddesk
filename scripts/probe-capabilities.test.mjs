@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {capabilityUrl, validateCapabilities, probe} from './probe-capabilities.mjs';
+const fixture = () => ({meta:{schema:'yohaku.companion.presence',schemaVersion:2},data:{minimumClientVersion:'1.7.3',presenceSchemaVersions:[2],features:{liveDesk:true,mediaTimeline:true,mediaArtwork:false},limits:{presencePayloadBytes:32768,presenceRequestsPerMinute:30,presenceLeaseMinSeconds:30,presenceLeaseMaxSeconds:120,recommendedHeartbeatSeconds:30,maximumClockSkewSeconds:30}}});
+test('preserves API prefix and trailing slash',()=>assert.equal(capabilityUrl('https://example.com/api/v3/').href,'https://example.com/api/v3/companion/capabilities'));
+test('allows loopback only for HTTP',()=>{assert.equal(capabilityUrl('http://127.0.0.1:2334').href,'http://127.0.0.1:2334/companion/capabilities'); assert.throws(()=>capabilityUrl('http://example.com'));});
+test('rejects embedded secrets and unexpected URL components',()=>{for(const url of ['https://a:b@example.com','https://example.com?token=x','https://example.com#x']) assert.throws(()=>capabilityUrl(url));});
+test('negotiates capabilities without falsely enabling unsupported media',()=>{const f=validateCapabilities(fixture()); assert.equal(f.mediaTimeline,true); assert.equal(f.mediaArtwork,false); assert.equal(f.mediaPlaybackLinks,false);});
+test('fails closed for old or disabled protocol',()=>{const f=fixture(); f.data.presenceSchemaVersions=[1]; assert.throws(()=>validateCapabilities(f)); f.data.presenceSchemaVersions=[2]; f.data.features.liveDesk=false; assert.throws(()=>validateCapabilities(f));});
+test('rejects invalid lease',()=>{const f=fixture(); f.data.limits.presenceLeaseMinSeconds=121; assert.throws(()=>validateCapabilities(f));});
+test('only GET, never follows redirect, no credentials',async()=>{const result=await probe('http://localhost:2334',async(url,opts)=>{assert.equal(url.pathname,'/companion/capabilities');assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.deepEqual(opts.headers,{accept:'application/json'});return {ok:true,json:async()=>fixture()};});assert.equal(result.schemaVersion,2);});
+test('handles HTTP failures',async()=>{await assert.rejects(probe('https://example.com',async()=>({ok:false,status:503})), /HTTP 503/);});
