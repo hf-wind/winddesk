@@ -5,8 +5,14 @@ pub mod windows_source {
     use super::Consent;
     use std::marker::PhantomData;
     use std::rc::Rc;
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    };
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     use winddesk_plugin_api::{MediaKind, MediaObservation};
+    use windows::Foundation::TypedEventHandler;
+    use windows::Media::Control::GlobalSystemMediaTransportControlsSession as Session;
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSessionManager as Manager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
@@ -16,8 +22,35 @@ pub mod windows_source {
 
     /// The WinRT apartment is thread-bound and balances successful initialization.
     pub struct MediaSource {
+        watch: Option<Watch>,
         manager: Manager,
         _apartment: Apartment,
+    }
+    struct SessionWatch {
+        session: Session,
+        media: i64,
+        playback: i64,
+        timeline: i64,
+    }
+    impl Drop for SessionWatch {
+        fn drop(&mut self) {
+            let _ = self.session.RemoveMediaPropertiesChanged(self.media);
+            let _ = self.session.RemovePlaybackInfoChanged(self.playback);
+            let _ = self.session.RemoveTimelinePropertiesChanged(self.timeline);
+        }
+    }
+    struct Watch {
+        session: Option<SessionWatch>,
+        manager: Manager,
+        current: i64,
+        sessions: i64,
+        dirty: Arc<AtomicBool>,
+    }
+    impl Drop for Watch {
+        fn drop(&mut self) {
+            let _ = self.manager.RemoveCurrentSessionChanged(self.current);
+            let _ = self.manager.RemoveSessionsChanged(self.sessions);
+        }
     }
     struct Apartment(PhantomData<Rc<()>>);
     impl Apartment {
@@ -74,9 +107,97 @@ pub mod windows_source {
             let apartment = Apartment::init()?;
             let manager = Manager::RequestAsync()?.join()?;
             Ok(Some(Self {
+                watch: None,
                 manager,
                 _apartment: apartment,
             }))
+        }
+        /// Subscribe without passing raw media fields across the callback boundary.
+        pub fn watch_changes(&mut self, dirty: Arc<AtomicBool>) -> windows::core::Result<()> {
+            self.watch = None;
+            let signal = dirty.clone();
+            let current =
+                self.manager
+                    .CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
+                        signal.store(true, Ordering::Release);
+                        Ok(())
+                    }))?;
+            let signal = dirty.clone();
+            let sessions =
+                match self
+                    .manager
+                    .SessionsChanged(&TypedEventHandler::new(move |_, _| {
+                        signal.store(true, Ordering::Release);
+                        Ok(())
+                    })) {
+                    Ok(token) => token,
+                    Err(error) => {
+                        let _ = self.manager.RemoveCurrentSessionChanged(current);
+                        return Err(error);
+                    }
+                };
+            self.watch = Some(Watch {
+                session: None,
+                manager: self.manager.clone(),
+                current,
+                sessions,
+                dirty,
+            });
+            self.refresh_watch()
+        }
+        pub fn refresh_watch(&mut self) -> windows::core::Result<()> {
+            let selected = if self.manager.GetSessions()?.Size()? == 0 {
+                None
+            } else {
+                self.manager.GetCurrentSession().ok()
+            };
+            let Some(w) = self.watch.as_mut() else {
+                return Ok(());
+            };
+            if w.session.as_ref().map(|watch| &watch.session) == selected.as_ref() {
+                return Ok(());
+            }
+            w.session = None;
+            let Some(session) = selected else {
+                return Ok(());
+            };
+            let signal = w.dirty.clone();
+            let media = session.MediaPropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                signal.store(true, Ordering::Release);
+                Ok(())
+            }))?;
+            let signal = w.dirty.clone();
+            let playback =
+                match session.PlaybackInfoChanged(&TypedEventHandler::new(move |_, _| {
+                    signal.store(true, Ordering::Release);
+                    Ok(())
+                })) {
+                    Ok(token) => token,
+                    Err(error) => {
+                        let _ = session.RemoveMediaPropertiesChanged(media);
+                        return Err(error);
+                    }
+                };
+            let signal = w.dirty.clone();
+            let timeline =
+                match session.TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                    signal.store(true, Ordering::Release);
+                    Ok(())
+                })) {
+                    Ok(token) => token,
+                    Err(error) => {
+                        let _ = session.RemoveMediaPropertiesChanged(media);
+                        let _ = session.RemovePlaybackInfoChanged(playback);
+                        return Err(error);
+                    }
+                };
+            w.session = Some(SessionWatch {
+                session,
+                media,
+                playback,
+                timeline,
+            });
+            Ok(())
         }
         pub fn session_count(&self) -> windows::core::Result<u32> {
             self.manager.GetSessions()?.Size()

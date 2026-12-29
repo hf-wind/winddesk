@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/source-windows", "crates/plugin-api", "crates/sink-yohaku"]
+members = ["crates/source-windows", "crates/plugin-api", "crates/sink-yohaku", "crates/platform-store", "crates/core", "apps/desktop/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

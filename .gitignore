@@ -10,3 +10,5 @@
 *.pfx
 *.pem
 *.key
+/artifacts/
+/apps/desktop/src-tauri/gen/schemas/
