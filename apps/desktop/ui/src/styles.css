@@ -243,3 +243,4 @@ nav {display:grid; gap:4px}
 @media(forced-colors:active){.status-dot,.connection-dot,.toggle span{forced-color-adjust:none}.toggle[aria-checked="true"]{background:Highlight;border-color:Highlight}.toggle[aria-checked="true"] span{background:HighlightText}.nav-item.selected{border:1px solid Highlight}}
 
 .flow-manage {margin-top:7px;align-self:flex-start;padding-bottom:0}.flow-card p {padding-top:5px}.preview-foot {padding-block:9px}.track {padding-block:17px 15px}
+.about-author strong {color:var(--text);font-weight:650}

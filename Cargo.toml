@@ -6,3 +6,9 @@ members = ["crates/source-windows", "crates/plugin-api", "crates/sink-yohaku", "
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+authors = ["hf-wind"]
+repository = "https://github.com/hf-wind/winddesk"
+
+
+[profile.release]
+strip = "symbols"

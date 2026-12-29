@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.ico binary
 *.png binary
+docs/licenses/upstream/** -whitespace
+apps/desktop/src-tauri/resources/THIRD_PARTY_NOTICES.txt -whitespace

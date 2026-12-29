@@ -3,8 +3,6 @@
   "version": "0.1.0",
   "identifier": "dev.winddesk.desktop",
   "build": {
-    "beforeDevCommand": "pnpm --dir ui dev",
-    "beforeBuildCommand": "pnpm --dir ui build",
     "devUrl": "http://127.0.0.1:1420",
     "frontendDist": "../ui/dist"
   },
@@ -36,8 +34,11 @@
       "icons/icon.png",
       "icons/icon.ico"
     ],
-    "shortDescription": "Private desktop presence",
-    "longDescription": "Windows media status and explicit sharing with Yohaku Companion v2.",
+    "resources": ["resources/THIRD_PARTY_NOTICES.txt"],
+    "publisher": "hf-wind",
+    "copyright": "Copyright (c) 2026 hf-wind and contributors",
+    "shortDescription": "Privacy-first real-time desktop presence",
+    "longDescription": "A privacy-first real-time desktop presence solution for Windows, with explicit sharing through compatible destination adapters.",
     "windows": {
       "nsis": {
         "installMode": "currentUser"
