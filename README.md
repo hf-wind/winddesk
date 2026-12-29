@@ -2,7 +2,7 @@
 
 A privacy-first Windows presence client. First target: Yohaku Live Desk (Companion v2). This is an independent project, not an official Yohaku client. The working name is provisional.
 
-**Status:** P0 environment and native/read-only protocol probes verified. Full protocol lifecycle, application UI and real player compatibility are pending. No active sharing, public release or production pairing yet.
+**Status:** P0 environment and probes verified; P1 native source, privacy normalization and Companion v2 codec implemented and tested. Full authenticated protocol lifecycle, application UI and real player compatibility are pending. No active sharing, public release or production pairing yet.
 
 ## Development
 

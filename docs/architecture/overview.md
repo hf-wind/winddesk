@@ -21,3 +21,9 @@ Fluent-inspired desktop shell; overview + integrations + privacy + settings. Nat
 ## Gates
 
 P0 environment and actual platform/protocol probe; P1 core/tests; P2 UI prototype and design gate; P3 isolated and real preview pairing only with explicit public opt-in; P4 release, CI, signing/checksums, license review and docs. No claim of completion until verified.
+
+## P1 checkpoint: native media and wire contract
+
+Implemented `source-windows` WinRT source, `plugin-api` consent/normalization boundary, `sink-yohaku` capability negotiation and bounded JSON presence/clear serialization. Native source omits stale/unknown playing position, preserves real zero, derives kind and valid rate from SMTC. If playing rate is unavailable, wire uses nominal rate 1 but the native source does not fabricate progress. Source initialization is explicit; no raw identifiers/audio or credentials exposed. App names, artwork, transport, event subscriptions, pairing and protected credential storage are not implemented yet. No network mutation is possible from the current Rust codec.
+
+Conference of fixture checks: Rust-generated active, idle, clear accepted by actual local Core schema, no server writes. Independent transport/lifecycle verification remains required.

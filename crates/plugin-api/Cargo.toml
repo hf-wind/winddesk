@@ -3,3 +3,5 @@ name = "winddesk-plugin-api"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+[dependencies]
+unicode-normalization = "0.1"

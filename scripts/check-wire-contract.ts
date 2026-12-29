@@ -1,6 +1,7 @@
 // Development-only compatibility check against an existing Core checkout.
 // All payloads are synthetic, parsed locally; no server writes, no tokens.
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,6 +31,13 @@ async function main() {
   }
   assert.equal(schema.CompanionPresenceClearRequestV2Schema.safeParse({meta,data:{reason:'unknown'}}).success,false);
   console.log('PASS reject undefined clear reason');
-  console.log('17 wire contract checks passed (local schema; no network writes)');
+  if (process.argv[3]) {
+    const fixture = JSON.parse(readFileSync(process.argv[3], 'utf8').replace(/^\uFEFF/, ''));
+    assert.equal(parse(fixture.active),true,'Rust active fixture');
+    assert.equal(parse(fixture.idle),true,'Rust idle fixture');
+    assert.equal(schema.CompanionPresenceClearRequestV2Schema.safeParse(fixture.clear).success,true,'Rust clear fixture');
+    console.log('PASS all 3 Rust-generated wire fixtures against actual Core schema');
+  }
+  console.log('17 hand-written wire contract checks passed (local schema; no network writes)');
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});
